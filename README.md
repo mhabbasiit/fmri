@@ -1,3 +1,9 @@
+
+
+https://github.com/user-attachments/assets/8c3c3e1f-d29a-4435-86b7-ae3e55dccfe3
+
+https://stai.stanford.edu/fmri-qc-sample/
+
 # fMRI Processing Pipeline
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.17503176.svg)](https://doi.org/10.5281/zenodo.17503176)
 
