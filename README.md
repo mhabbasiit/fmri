@@ -139,7 +139,7 @@ This script extends the main pipeline by supporting:
 This script is intended for special use cases that require manual control beyond the main pipeline_runner.py.
 It is fully compatible with outputs from fMRIPrep and saves timeseries and connectivity matrices in the same standardized format as the main pipeline.
 ```bash
-python scripts/parcellation_helper_special.py \
+python parcellation_helper_special.py \
     --atlases difumo-1024 \
     --subjects_file subjects.txt \
     --root_dir /path/to/bids/derivatives \
