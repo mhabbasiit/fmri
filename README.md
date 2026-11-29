@@ -19,21 +19,45 @@ BIDS compatibility → fMRIPrep preprocessing → Connectivity matrices + Visual
 
 ---
 
-## Prerequisites
+## Requirements
 
-- **Python ≥ 3.8**  
-- **Singularity/Apptainer** for containerized execution  
-- **Python packages:** `numpy`, `pandas`, `nilearn`, `nibabel`, `matplotlib`  
-- **fMRIPrep Singularity image:** `fmriprep_latest.sif` (auto-downloaded)  
-- **FreeSurfer license:** Valid license file  
-- **(Optional)** GPU support with CUDA drivers  
-- **(Optional)** conda for environment management  
+- **Python 3.11** and the exact package versions in `requirements.txt` (taken from the Python environment of the fMRIPrep 24.1.1 container): `pip install -r requirements.txt`
+- **Supplied by the user** (not included in this repository or its container):
+  - **fMRIPrep 24.1.1** as a Singularity/Apptainer image, e.g. `fmriprep_24.1.1.sif`. `pipeline_runner.py` uses `SINGULARITY_IMAGE` in `config.py`; `launcher.sh` expects the image at `$ROOT_DIR/fmriprep_latest.sif`.
+  - **Singularity/Apptainer** to run the fMRIPrep image
+  - **FreeSurfer license file**: `pipeline_runner.py` uses `FREESURFER_LICENSE` in `config.py`; `launcher.sh` expects `$ROOT_DIR/license.txt`. It is mounted into the fMRIPrep container at `/opt/freesurfer/license.txt`.
+  - **(Optional)** GPU with CUDA drivers
+- **(Optional)** conda for environment management
 
 ### Example Environment Setup
 ```bash
-conda create -y -n fmri python=3.10
+conda create -y -n fmri python=3.11
 conda activate fmri
-pip install numpy pandas nilearn nibabel matplotlib
+pip install -r requirements.txt
+```
+
+## Tests
+
+Smoke tests check that every script compiles, that the entry points print `--help`, and the subject-queue helpers in `subject_manager.py`. They need no imaging data and no external tools.
+
+```bash
+pip install -r requirements.txt pytest==8.3.3
+python -m pytest tests
+```
+
+## Container
+
+The `Dockerfile` builds an image with the Python stages only: the scripts in this repository and the packages in `requirements.txt` (Python 3.11.9). It does **not** contain fMRIPrep, Singularity/Apptainer, FreeSurfer or a FreeSurfer license, so fMRIPrep preprocessing (`pipeline_runner.py`, `launcher.sh`) runs on the host with your own fMRIPrep image and license. Use the image for the stages that work on fMRIPrep outputs: connectivity (`run_connectivity.py`, `connectivity_matrix.py`, `parcellation_helper_special.py`), QC (`fmri_qc.py`) and `subject_manager.py`.
+
+```bash
+docker build -t fmri-pipeline .
+
+# Mount your config.py, and every directory it refers to at the same path
+docker run --rm \
+  -v /path/to/config.py:/opt/fmri/config.py:ro \
+  -v /path/to/project/root:/path/to/project/root \
+  -v /path/to/bids/input:/path/to/bids/input:ro \
+  fmri-pipeline python run_connectivity.py --all-completed
 ```
 
 ---
@@ -192,9 +216,9 @@ python fmri_qc.py --subjects ON12345
 
 ```bash
 # 1) Setup environment
-conda create -y -n fmri python=3.10
+conda create -y -n fmri python=3.11
 conda activate fmri
-pip install numpy pandas nilearn nibabel matplotlib
+pip install -r requirements.txt
 
 # 2) Configure pipeline
 # Edit config.py with your paths, atlases, and QC thresholds
