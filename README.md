@@ -105,10 +105,10 @@ Runs fMRIPrep with:
 
 ```bash
 # Single subject (includes fMRIPrep + Connectivity + Visualization)
-python pipeline_runner.py --mode single --subject ON00400 --cpu-only
+python pipeline_runner.py --mode single --subject ON12345 --cpu-only
 
 # Parallel processing (includes automatic connectivity + visualization)
-python pipeline_runner.py --mode parallel --subjects ON00400 ON01016
+python pipeline_runner.py --mode parallel --subjects ON12345 ON12346
 
 # Watch mode (queue processing)
 python pipeline_runner.py --mode watch
@@ -206,10 +206,10 @@ pip install numpy pandas nilearn nibabel matplotlib
 python subject_manager.py create
 
 # 5) Single subject test (includes fMRIPrep + Connectivity + Visualization)
-python pipeline_runner.py --mode single --subject ON00400 --cpu-only
+python pipeline_runner.py --mode single --subject ON12345 --cpu-only
 
 # 6) Parallel processing (includes automatic connectivity + visualization)
-python pipeline_runner.py --mode parallel --subjects ON00400 ON01016
+python pipeline_runner.py --mode parallel --subjects ON12345 ON12346
 
 # 7) Alternative: Standalone connectivity generation
 python run_connectivity.py --all-completed
