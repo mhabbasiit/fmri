@@ -14,7 +14,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # Default configuration (can be overridden by fmri_config.py)
-DEFAULT_ROOT="/scr/mabbasi/ADNI-FMRI"
+DEFAULT_ROOT="/path/to/dataset"   # used only if config.py cannot be imported; set ROOT_DIR in config.py
 DEFAULT_MAX_PARALLEL=6
 DEFAULT_GPUS=(0 1 2 3 4 5)
 
@@ -62,9 +62,6 @@ SIF="$ROOT/fmriprep_latest.sif"
 LICENSE="$ROOT/license.txt"
 LICENSE_IN_CNT="/opt/freesurfer/license.txt"
 BIDS_FILTER="$ROOT/bids_filter.json"
-
-# Ensure directories exist
-mkdir -p "$LOGDIR"
 
 # Function to log with timestamp
 log_message() {
@@ -322,6 +319,16 @@ main() {
                 ;;
         esac
     done
+
+    # Require a configured project root (ROOT_DIR in config.py)
+    if [[ -z "$ROOT" || "$ROOT" == /path/to/* ]]; then
+        echo "ERROR: project root is not set (ROOT='$ROOT')." >&2
+        echo "Set ROOT_DIR in config.py to your project directory." >&2
+        exit 1
+    fi
+
+    # Ensure directories exist
+    mkdir -p "$LOGDIR"
     
     # Check prerequisites
     if ! check_prerequisites; then
