@@ -23,7 +23,7 @@ BIDS compatibility → fMRIPrep preprocessing → Connectivity matrices + Visual
 
 - **Python ≥ 3.8**  
 - **Singularity/Apptainer** for containerized execution  
-- **Python packages:** `numpy`, `pandas`, `nilearn`, `nibabel`, `tqdm`, `matplotlib`, `seaborn`  
+- **Python packages:** `numpy`, `pandas`, `nilearn`, `nibabel`, `matplotlib`  
 - **fMRIPrep Singularity image:** `fmriprep_latest.sif` (auto-downloaded)  
 - **FreeSurfer license:** Valid license file  
 - **(Optional)** GPU support with CUDA drivers  
@@ -33,7 +33,7 @@ BIDS compatibility → fMRIPrep preprocessing → Connectivity matrices + Visual
 ```bash
 conda create -y -n fmri python=3.10
 conda activate fmri
-pip install numpy pandas nilearn nibabel tqdm matplotlib seaborn
+pip install numpy pandas nilearn nibabel matplotlib
 ```
 
 ---
@@ -194,7 +194,7 @@ python fmri_qc.py --subjects ON12345
 # 1) Setup environment
 conda create -y -n fmri python=3.10
 conda activate fmri
-pip install numpy pandas nilearn nibabel tqdm matplotlib seaborn
+pip install numpy pandas nilearn nibabel matplotlib
 
 # 2) Configure pipeline
 # Edit config.py with your paths, atlases, and QC thresholds
