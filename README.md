@@ -6,6 +6,7 @@ https://stai.stanford.edu/fmri-qc-sample/
 
 # fMRI Processing Pipeline
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.17503176.svg)](https://doi.org/10.5281/zenodo.17503176)
+[![CI](https://github.com/mhabbasiit/fmri/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mhabbasiit/fmri/actions/workflows/ci.yml)
 
 Developed at the [Stanford Translational AI Lab (STAI)](https://stai.stanford.edu)  
 **Lead Developer:** Mohammad H. Abbasi  
@@ -19,21 +20,47 @@ BIDS compatibility → fMRIPrep preprocessing → Connectivity matrices + Visual
 
 ---
 
-## Prerequisites
+## Requirements
 
-- **Python ≥ 3.8**  
-- **Singularity/Apptainer** for containerized execution  
-- **Python packages:** `numpy`, `pandas`, `nilearn`, `nibabel`, `tqdm`, `matplotlib`, `seaborn`  
-- **fMRIPrep Singularity image:** `fmriprep_latest.sif` (auto-downloaded)  
-- **FreeSurfer license:** Valid license file  
-- **(Optional)** GPU support with CUDA drivers  
-- **(Optional)** conda for environment management  
+- **Python 3.11** and the package versions pinned in `requirements.txt`: these are the versions the tests run against, taken from the Python environment of the fMRIPrep 24.1.1 container. Install with `pip install -r requirements.txt`.
+- **Supplied by the user** (not included in this repository or its container):
+  - **fMRIPrep 24.1.1** as a Singularity/Apptainer image, e.g. `fmriprep_24.1.1.sif`. `pipeline_runner.py` uses `SINGULARITY_IMAGE` in `config.py`; `launcher.sh` expects the image at `$ROOT_DIR/fmriprep_latest.sif`.
+  - **Singularity/Apptainer** to run the fMRIPrep image
+  - **FreeSurfer license file**: `pipeline_runner.py` uses `FREESURFER_LICENSE` in `config.py`; `launcher.sh` expects `$ROOT_DIR/license.txt`. It is mounted into the fMRIPrep container at `/opt/freesurfer/license.txt`.
+  - **(Optional)** GPU with CUDA drivers
+- **(Optional)** conda for environment management
 
 ### Example Environment Setup
 ```bash
-conda create -y -n fmri python=3.10
+conda create -y -n fmri python=3.11
 conda activate fmri
-pip install numpy pandas nilearn nibabel tqdm matplotlib seaborn
+pip install -r requirements.txt
+```
+
+## Tests
+
+Smoke tests check that every script compiles, that the entry points print `--help`, and the subject-queue helpers in `subject_manager.py`. They need no imaging data and no external tools.
+
+```bash
+pip install -r requirements.txt pytest==8.3.3
+python -m pytest tests
+```
+
+GitHub Actions runs these tests and builds the Docker image on every push and pull request.
+
+## Container
+
+The `Dockerfile` builds an image with the Python stages only: the scripts in this repository and the packages in `requirements.txt` (Python 3.11.9). It does **not** contain fMRIPrep, Singularity/Apptainer, FreeSurfer or a FreeSurfer license, so fMRIPrep preprocessing (`pipeline_runner.py`, `launcher.sh`) runs on the host with your own fMRIPrep image and license. Use the image for the stages that work on fMRIPrep outputs: connectivity (`run_connectivity.py`, `connectivity_matrix.py`, `parcellation_helper_special.py`), QC (`fmri_qc.py`) and `subject_manager.py`.
+
+```bash
+docker build -t fmri-pipeline .
+
+# Mount your config.py, and every directory it refers to at the same path
+docker run --rm \
+  -v /path/to/config.py:/opt/fmri/config.py:ro \
+  -v /path/to/project/root:/path/to/project/root \
+  -v /path/to/bids/input:/path/to/bids/input:ro \
+  fmri-pipeline python run_connectivity.py --all-completed
 ```
 
 ---
@@ -85,9 +112,13 @@ The pipeline is **config-driven** with minimal CLI flags for convenience.
 
 ### 2) Subject Discovery, `subject_manager.py`
 ```bash
-python subject_manager.py --action discover --output subjects.txt
-python subject_manager.py --action add --subjects sub-01 sub-02
-python subject_manager.py --action remove --subjects sub-01
+python subject_manager.py list                              # list subjects found in INPUT_DIR
+python subject_manager.py info                              # show dataset information
+python subject_manager.py create                            # write the subjects file (SUBJECTS_FILE in config.py; add --overwrite to replace it)
+python subject_manager.py --output-file /path/to/subjects.txt create   # write it to another path
+python subject_manager.py add sub-01                        # add one subject to the queue (--position start|end)
+python subject_manager.py remove sub-01                     # remove one subject from the queue
+python subject_manager.py status                            # show queue status
 ```
 
 ### 3) fMRI Preprocessing, `pipeline_runner.py`
@@ -101,10 +132,10 @@ Runs fMRIPrep with:
 
 ```bash
 # Single subject (includes fMRIPrep + Connectivity + Visualization)
-python pipeline_runner.py --mode single --subject ON00400 --cpu-only
+python pipeline_runner.py --mode single --subject ON12345 --cpu-only
 
 # Parallel processing (includes automatic connectivity + visualization)
-python pipeline_runner.py --mode parallel --subjects ON00400 ON01016
+python pipeline_runner.py --mode parallel --subjects ON12345 ON12346
 
 # Watch mode (queue processing)
 python pipeline_runner.py --mode watch
@@ -163,11 +194,11 @@ python parcellation_helper_special.py \
 - Links to connectivity matrices and visualizations
 
 ```bash
-# Run QC for all subjects
+# Run QC for all subjects (also writes the summary report, qc_reports/fmri_qc_summary.html)
 python fmri_qc.py --all
 
-# Export summary
-python fmri_qc.py --all --export-summary
+# Run QC for specific subjects (IDs without the sub- prefix)
+python fmri_qc.py --subjects ON12345
 ```
 
 ---
@@ -188,9 +219,9 @@ python fmri_qc.py --all --export-summary
 
 ```bash
 # 1) Setup environment
-conda create -y -n fmri python=3.10
+conda create -y -n fmri python=3.11
 conda activate fmri
-pip install numpy pandas nilearn nibabel tqdm matplotlib seaborn
+pip install -r requirements.txt
 
 # 2) Configure pipeline
 # Edit config.py with your paths, atlases, and QC thresholds
@@ -198,14 +229,14 @@ pip install numpy pandas nilearn nibabel tqdm matplotlib seaborn
 # 3) Check prerequisites
 ./launcher.sh --check
 
-# 4) Discover subjects
-python subject_manager.py --action discover
+# 4) Discover subjects and write the subjects file
+python subject_manager.py create
 
 # 5) Single subject test (includes fMRIPrep + Connectivity + Visualization)
-python pipeline_runner.py --mode single --subject ON00400 --cpu-only
+python pipeline_runner.py --mode single --subject ON12345 --cpu-only
 
 # 6) Parallel processing (includes automatic connectivity + visualization)
-python pipeline_runner.py --mode parallel --subjects ON00400 ON01016
+python pipeline_runner.py --mode parallel --subjects ON12345 ON12346
 
 # 7) Alternative: Standalone connectivity generation
 python run_connectivity.py --all-completed
@@ -330,7 +361,7 @@ chmod +x /path/to/fmriprep_latest.sif
 *Exit code 2: Subject not found in BIDS directory*
 ```bash
 ls /path/to/bids/directory/sub-*
-python subject_manager.py --action list
+python subject_manager.py list
 ```
 
 *FreeSurfer license error: Invalid or missing license*
