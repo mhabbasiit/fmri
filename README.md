@@ -21,7 +21,7 @@ BIDS compatibility → fMRIPrep preprocessing → Connectivity matrices + Visual
 
 ## Requirements
 
-- **Python 3.11** and the exact package versions in `requirements.txt` (taken from the Python environment of the fMRIPrep 24.1.1 container): `pip install -r requirements.txt`
+- **Python 3.11** and the package versions pinned in `requirements.txt`: these are the versions the tests run against, taken from the Python environment of the fMRIPrep 24.1.1 container. Install with `pip install -r requirements.txt`.
 - **Supplied by the user** (not included in this repository or its container):
   - **fMRIPrep 24.1.1** as a Singularity/Apptainer image, e.g. `fmriprep_24.1.1.sif`. `pipeline_runner.py` uses `SINGULARITY_IMAGE` in `config.py`; `launcher.sh` expects the image at `$ROOT_DIR/fmriprep_latest.sif`.
   - **Singularity/Apptainer** to run the fMRIPrep image
