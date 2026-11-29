@@ -6,6 +6,7 @@ https://stai.stanford.edu/fmri-qc-sample/
 
 # fMRI Processing Pipeline
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.17503176.svg)](https://doi.org/10.5281/zenodo.17503176)
+[![CI](https://github.com/mhabbasiit/fmri/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mhabbasiit/fmri/actions/workflows/ci.yml)
 
 Developed at the [Stanford Translational AI Lab (STAI)](https://stai.stanford.edu)  
 **Lead Developer:** Mohammad H. Abbasi  
@@ -44,6 +45,8 @@ Smoke tests check that every script compiles, that the entry points print `--hel
 pip install -r requirements.txt pytest==8.3.3
 python -m pytest tests
 ```
+
+GitHub Actions runs these tests and builds the Docker image on every push and pull request.
 
 ## Container
 
