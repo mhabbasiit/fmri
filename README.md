@@ -85,9 +85,13 @@ The pipeline is **config-driven** with minimal CLI flags for convenience.
 
 ### 2) Subject Discovery, `subject_manager.py`
 ```bash
-python subject_manager.py --action discover --output subjects.txt
-python subject_manager.py --action add --subjects sub-01 sub-02
-python subject_manager.py --action remove --subjects sub-01
+python subject_manager.py list                              # list subjects found in INPUT_DIR
+python subject_manager.py info                              # show dataset information
+python subject_manager.py create                            # write the subjects file (SUBJECTS_FILE in config.py; add --overwrite to replace it)
+python subject_manager.py --output-file /path/to/subjects.txt create   # write it to another path
+python subject_manager.py add sub-01                        # add one subject to the queue (--position start|end)
+python subject_manager.py remove sub-01                     # remove one subject from the queue
+python subject_manager.py status                            # show queue status
 ```
 
 ### 3) fMRI Preprocessing, `pipeline_runner.py`
@@ -163,11 +167,11 @@ python parcellation_helper_special.py \
 - Links to connectivity matrices and visualizations
 
 ```bash
-# Run QC for all subjects
+# Run QC for all subjects (also writes the summary report, qc_reports/fmri_qc_summary.html)
 python fmri_qc.py --all
 
-# Export summary
-python fmri_qc.py --all --export-summary
+# Run QC for specific subjects (IDs without the sub- prefix)
+python fmri_qc.py --subjects ON12345
 ```
 
 ---
@@ -198,8 +202,8 @@ pip install numpy pandas nilearn nibabel tqdm matplotlib seaborn
 # 3) Check prerequisites
 ./launcher.sh --check
 
-# 4) Discover subjects
-python subject_manager.py --action discover
+# 4) Discover subjects and write the subjects file
+python subject_manager.py create
 
 # 5) Single subject test (includes fMRIPrep + Connectivity + Visualization)
 python pipeline_runner.py --mode single --subject ON00400 --cpu-only
@@ -330,7 +334,7 @@ chmod +x /path/to/fmriprep_latest.sif
 *Exit code 2: Subject not found in BIDS directory*
 ```bash
 ls /path/to/bids/directory/sub-*
-python subject_manager.py --action list
+python subject_manager.py list
 ```
 
 *FreeSurfer license error: Invalid or missing license*
